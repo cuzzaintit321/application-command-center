@@ -1318,7 +1318,7 @@
                                 <span>{app.company}</span>
                                 {app.postingUrl && (
                                   <a
-                                    href={app.postingUrl}
+                                    href={/^https?:\/\//i.test(app.postingUrl) ? app.postingUrl : undefined}
                                     target="_blank"
                                     rel="noreferrer"
                                     onClick={(e) => e.stopPropagation()}
@@ -1415,7 +1415,7 @@
                             <span>{app.company}</span>
                             {app.postingUrl && (
                               <a
-                                href={app.postingUrl}
+                                href={/^https?:\/\//i.test(app.postingUrl) ? app.postingUrl : undefined}
                                 target="_blank"
                                 rel="noreferrer"
                                 onClick={(e) => e.stopPropagation()}
@@ -2021,7 +2021,9 @@
       function handleFileUpload(e) {
         const file = e.target.files?.[0];
         if (!file) return;
+        if (file.size > 2 * 1024 * 1024) { setReviewRows([]); setParseError('CSV exceeds the 2 MB import limit.'); return; }
         const reader = new FileReader();
+        reader.onerror = () => { setReviewRows([]); setParseError('Unable to read CSV file.'); };
         reader.onload = (evt) => processCsvContent(String(evt.target?.result || ''));
         reader.readAsText(file);
       }
@@ -2040,8 +2042,9 @@
           return;
         }
 
+        if (rows.length > 2001) { setParseError('Import at most 2,000 applications at a time.'); return; }
         const header = rows[0].map((h) => h.trim());
-        const idxMap = {};
+        const idxMap = Object.create(null);
         header.forEach((h, idx) => { idxMap[h] = idx; });
 
         if (idxMap.company === undefined || idxMap.jobTitle === undefined) {

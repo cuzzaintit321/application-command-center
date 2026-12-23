@@ -2,11 +2,22 @@
 
 # Application Command Center
 
+[![Automated checks](https://github.com/cuzzaintit321/application-command-center/actions/workflows/validate.yml/badge.svg)](https://github.com/cuzzaintit321/application-command-center/actions/workflows/validate.yml)
+
 **Keep your job search organized, from the first saved role to the final offer.**
 
 Application Command Center is a browser-based job application tracker built with React and Firebase. Designed around Linux, systems administration, and cloud engineering job searches, it also works for any role you want to track.
 
 Keep company details, application progress, deadlines, follow-ups, and notes in one dashboard. Use browser-only storage to get started, or configure Firebase and Google sign-in to sync across devices.
+
+## Engineering overview
+
+A browser-first workflow application that separates local application tracking from optional authenticated cloud synchronization. The implementation demonstrates client-side state management, deduplication, and CSV data portability; cloud-mode access depends on correctly configured Firestore rules.
+
+**Source map**
+
+- [`index.html`](index.html) — Browser UI and application logic.
+- [`assets`](assets) — Project imagery.
 
 ## Features
 

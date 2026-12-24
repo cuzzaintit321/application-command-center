@@ -11,16 +11,37 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm install --no-save --ignore-scripts @babel/parser@7
-      - run: |
+      - name: Check JavaScript syntax
+        run: |
+          node --check src/tracker-core.js
+          for f in tests/*.test.js; do
+            node --check "$f"
+          done
+      - name: Run unit, security, and HTML invariant tests
+        run: node --test tests/*.test.js
+      - name: Install Babel parser for inline JSX verification
+        run: npm install --no-save --ignore-scripts @babel/parser@7
+      - name: Verify HTML, inline JSX parsing, and browser global UMD binding
+        run: |
           node --input-type=commonjs <<'JS'
           const fs = require('node:fs');
+          const vm = require('node:vm');
           const assert = require('node:assert/strict');
-          const html = fs.readFileSync('index.html','utf8');
+
+          const html = fs.readFileSync('index.html', 'utf8');
           assert.match(html, /<title>[^<]+<\/title>/i);
-          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(m => !/\bsrc\s*=/.test(m[1]));
-          assert.ok(scripts.length > 0);
+
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+            .filter((m) => !/\bsrc\s*=/.test(m[1]));
+          assert.ok(scripts.length > 0, 'Expected inline JSX script in index.html');
           for (const m of scripts) {
-            require('@babel/parser').parse(m[2], {sourceType:'script', plugins:['jsx']});
+            require('@babel/parser').parse(m[2], { sourceType: 'script', plugins: ['jsx'] });
           }
+
+          const coreSource = fs.readFileSync('src/tracker-core.js', 'utf8');
+          const sandbox = { window: {} };
+          sandbox.globalThis = sandbox;
+          vm.runInNewContext(coreSource, sandbox);
+          assert.ok(sandbox.AccCore && typeof sandbox.AccCore.sanitizeExternalUrl === 'function');
+          assert.equal(sandbox.AccCore.sanitizeExternalUrl('javascript:alert(1)'), null);
           JS

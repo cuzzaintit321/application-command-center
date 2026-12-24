@@ -2,6 +2,8 @@
 
 # Application Command Center
 
+[![Static application validation](https://github.com/cuzzaintit321/application-command-center/actions/workflows/validate.yml/badge.svg)](https://github.com/cuzzaintit321/application-command-center/actions/workflows/validate.yml)
+
 **Keep your job search organized, from the first saved role to the final offer.**
 
 Application Command Center is a browser-based job application tracker built with React and Firebase. Designed around Linux, systems administration, and cloud engineering job searches, it also works for any role you want to track.
@@ -25,7 +27,7 @@ New trackers start empty. Application dates, deadlines, salaries, and other opti
 
 ## Quick start
 
-The frontend is contained in `index.html`. No npm installation or build step is required.
+The frontend lives in `index.html` with shared pure domain logic in `src/tracker-core.js`. **No npm installation or build step is required** to run the application.
 
 With Git and Python 3 installed:
 
@@ -213,16 +215,29 @@ For cloud mode, add the deployed site's hostname to Firebase Authentication's au
 | Authentication | Firebase Authentication with Google |
 | Database | Cloud Firestore with real-time listeners |
 | Local storage | Browser localStorage |
-| Packaging | Single HTML frontend with CDN dependencies |
+| Packaging | Zero-build static HTML + UMD core helper with CDN dependencies |
 
-This version has no build pipeline or bundled offline assets. The frontend can be hosted statically; Firebase supplies authentication and cloud storage when configured.
+This version has no build pipeline or bundled offline assets. The frontend can be hosted statically; Firebase supplies authentication and cloud storage when configured. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the data model, state boundaries, and security architecture.
+
+## Security & reliability highlights
+
+- **Strict URL validation:** Job posting links only accept `http://` and `https://` URLs without embedded credentials or control characters (`javascript:`, `data:`, and `vbscript:` schemes are blocked), and outbound links use `rel="noopener noreferrer"`.
+- **CSV injection & import hardening:** Exported CSV cells neutralize spreadsheet formulas (`=`, `+`, `-`, `@`, `\t`, `\r`). CSV imports enforce a 2 MB file size limit, a 2,000-row cap, strict RFC 4180 quote validation, UTF-8 BOM stripping, prototype-pollution filtering, date validation, and Firestore-safe record IDs.
+- **Firebase config validation:** Pasted Firebase configs are strictly validated against expected fields and formats before initialization, and switching projects cleans up previous SDK instances and listeners automatically.
+- **Pinned dependencies & CSP:** CDN scripts for React, ReactDOM, Babel Standalone, and Firebase carry SHA-384 Subresource Integrity hashes (`integrity` + `crossorigin="anonymous"`), paired with a `<meta http-equiv="Content-Security-Policy">` and strict referrer policy. See [SECURITY.md](SECURITY.md) for full details.
 
 ## Repository files
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | Application UI, tracking logic, storage, and Firebase setup |
-| `README.md` | Setup and usage documentation |
+| `index.html` | Application UI, React components, Firebase integration, and security metadata |
+| `src/tracker-core.js` | Shared zero-dependency UMD domain, validation, sanitization, and CSV logic |
+| `tests/` | Automated unit, security, and HTML invariant tests (`node --test`) |
+| `docs/ARCHITECTURE.md` | System diagram, data model, runtime modes, and security boundaries |
+| `SECURITY.md` | Security architecture, self-hosting HTTP header guidance, and reporting policy |
+| `CONTRIBUTING.md` | Development principles, local test instructions, and licensing notice |
+| `CHANGELOG.md` | Release and hardening history |
+| `README.md` | Setup, Firebase rules, CSV format, and usage documentation |
 | `assets/application-command-center-cover.jpg` | Repository cover image |
 
 ## Troubleshooting
@@ -234,7 +249,7 @@ This version has no build pipeline or bundled offline assets. The frontend can b
 | Firestore permission error | Confirm you are signed in and the rules above are published in the correct project's default database. |
 | Data is missing on another device | Check the selected storage mode, Firebase project, and Google account. Local mode does not sync. |
 | Firebase configuration is rejected | Use valid JSON with double-quoted keys and all four required fields. |
-| A different project is still active after a configuration change | Reload the page after saving the new configuration. |
+| A different project is still active after a configuration change | Save the updated configuration in **Firebase Setup** to re-initialize the SDK, or reload the page if an auth popup remains open. |
 | CSV rows are missing from the preview | Check that each row has company and jobTitle values and that the headers match exactly. |
 | An expected reminder is absent | Check the record's status, date, and warning window. Rejected and Withdrawn records do not show alerts. |
 
@@ -248,6 +263,15 @@ Original proprietary material is reserved to Jason Paul Edwards. Commercial use,
 
 For pricing and licensing inquiries, visit [jasonpauledwards.com](https://jasonpauledwards.com/). See [LICENSE](LICENSE) for applicable terms.
 
-## automated validation
+## Testing & automated validation
 
-[GitHub Actions workflow](https://github.com/cuzzaintit321/application-command-center/actions/workflows/validate.yml) checks hTML and JSX parsing checks. Firebase authentication, security rules and cross-device synchronization require separate integration testing.
+Run the built-in Node test suite locally (requires Node.js 22+, no npm install required):
+
+```bash
+node --check src/tracker-core.js
+node --test tests/*.test.js
+```
+
+The [GitHub Actions validation workflow](https://github.com/cuzzaintit321/application-command-center/actions/workflows/validate.yml) checks JavaScript syntax, executes `tests/tracker-core.test.js` and `tests/html-security.test.js`, parses inline JSX in `index.html` with `@babel/parser`, and verifies the browser global UMD binding. Live Firebase authentication, Firestore security rules, and cross-device synchronization require separate integration testing against a Firebase project.
+
+See [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md) for additional project documentation.

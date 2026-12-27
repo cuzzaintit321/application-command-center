@@ -69,6 +69,7 @@ test('RFC 4180 CSV parser handles BOM, multiline notes, and rejects malformed qu
 
   assert.throws(() => Core.parseRfc4180Csv('company,jobTitle\n"Acme,Admin'), /unclosed quoted field/i);
   assert.throws(() => Core.parseRfc4180Csv('company,jobTitle\nAc"me,Admin'), /unexpected quote/i);
+  assert.throws(() => Core.parseRfc4180Csv('"Acme"unexpected,Admin'), /after closing quote/i);
 });
 
 test('CSV import enforces size/row limits, prevents prototype pollution, and sanitizes IDs/URLs/dates', () => {

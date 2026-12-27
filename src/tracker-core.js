@@ -476,6 +476,7 @@
     let currentRow = [];
     let currentField = '';
     let inQuotes = false;
+    let afterQuotedField = false;
 
     for (let i = 0; i < input.length; i++) {
       const ch = input[i];
@@ -487,10 +488,14 @@
           i++;
         } else if (ch === '"') {
           inQuotes = false;
+          afterQuotedField = true;
         } else {
           currentField += ch;
         }
       } else {
+        if (afterQuotedField && ch !== ',' && ch !== '\r' && ch !== '\n') {
+          throw new Error('Malformed CSV: unexpected character after closing quote.');
+        }
         if (ch === '"') {
           if (currentField.length > 0) {
             throw new Error('Malformed CSV: unexpected quote character inside unquoted field.');
@@ -499,17 +504,20 @@
         } else if (ch === ',') {
           currentRow.push(currentField);
           currentField = '';
+          afterQuotedField = false;
         } else if (ch === '\r' && next === '\n') {
           currentRow.push(currentField);
           rows.push(currentRow);
           currentRow = [];
           currentField = '';
+          afterQuotedField = false;
           i++;
         } else if (ch === '\n' || ch === '\r') {
           currentRow.push(currentField);
           rows.push(currentRow);
           currentRow = [];
           currentField = '';
+          afterQuotedField = false;
         } else {
           currentField += ch;
         }
